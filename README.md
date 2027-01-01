@@ -1,5 +1,7 @@
 # ATT&CK Copilot
 
+[![CI](https://github.com/kishorekaarthik/attack-rag-eval/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/kishorekaarthik/attack-rag-eval/actions/workflows/ci.yml?query=branch%3Amain)
+
 A security copilot that answers questions from MITRE ATT&CK with retrieval
 augmented generation, built around an eval harness that measures every
 retrieval change against a held-out test set.
