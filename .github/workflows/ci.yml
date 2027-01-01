@@ -1,0 +1,47 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      # requirements.txt has CPU-only torch; pytest matches uv.lock.
+      - name: Install dependencies
+        run: pip install -r requirements.txt pytest==9.2.0
+
+      - name: Read pinned data versions
+        id: data
+        run: |
+          python -c "from copilot import config; print('attack=' + config.ATTACK_VERSION)" >> "$GITHUB_OUTPUT"
+          python -c "from copilot import config; print('model=' + config.EMBED_MODELS[config.EMBED_MODEL][0])" >> "$GITHUB_OUTPUT"
+
+      # A new ATT&CK version or embedding model changes the key, so old files are not reused.
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cache/huggingface
+            data/raw
+          key: test-data-attack-${{ steps.data.outputs.attack }}-${{ steps.data.outputs.model }}
+
+      # Must be present before pytest starts, or the shipped snapshot test is skipped.
+      - name: Download ATT&CK data
+        run: python -c "from copilot.attack import bundle_path; print(bundle_path())"
+
+      - name: Run tests
+        run: python -m pytest -rs
